@@ -7,6 +7,7 @@
 ![SciPy](https://img.shields.io/badge/SciPy-normal%20CDF-8CAAE6?logo=scipy&logoColor=white)
 ![Plotly](https://img.shields.io/badge/Plotly-dashboard-3F4F75?logo=plotly&logoColor=white)
 ![yfinance](https://img.shields.io/badge/yfinance-market%20%2B%20balance%20sheet-blueviolet)
+![tests](https://github.com/mariatejedorg/credit-risk-merton-model/actions/workflows/tests.yml/badge.svg)
 
 ---
 
@@ -60,6 +61,15 @@ On completion, the console prints the recovered asset value/volatility and the d
 
 ### A note on SSL certificates
 Same mechanism as in the earlier projects: if `yfinance` fails with `CERTIFICATE_VERIFY_FAILED` (typical with antivirus software that inspects HTTPS traffic, e.g. Norton), `src/data.py` automatically uses a local certificate bundle at `.certs/cacert.pem` if present.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+They check that the asset value is recovered from the equity it implies, that the iterative KMV procedure returns a true fixed point (asset volatility and asset series consistent with each other and with the observed equity), and the distance to default and both default probabilities against hand-computed cases and a simulation. They are skipped when the sibling projects 3 and 6 are not checked out. The tests run offline on synthetic data: they never download anything and never write into `outputs/` or `data/`.
 
 ## The model: equity as a call option on the firm's assets
 
