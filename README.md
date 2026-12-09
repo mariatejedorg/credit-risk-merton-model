@@ -95,27 +95,33 @@ PD (risk-neutral)      = N(−d2)             using r — the same d2 as the Bla
 
 `D`, the default point, follows the standard KMV convention: **current liabilities + 0.5 × long-term debt** (not total debt) — long-term debt doesn't come due within the model's 1-year horizon, so it only counts at half weight as near-term default pressure.
 
+## Correction (December 2026)
+
+The first version estimated the asset drift μ_V as the annualized mean of the daily log returns of V. That mean already is μ_V − σ_V²/2, and the Distance to Default formula subtracts σ_V²/2 again, so the Itô correction was applied twice and the Distance to Default came out σ_V·√T/2 too low (the same error as in Project 3). `merton.asset_drift` now adds σ_V²/2 back, and Project 13 uses the same function. On the same data (one run, 9 December 2026), the correction alone moves μ_V from +2.25% to +2.58%, the Distance to Default from 2.86 to 2.90 and the real-world PD from 0.210% to 0.185%: small for Ford, because its asset volatility is only 8%, but it grows with σ_V.
+
+This project downloads Ford's market data live on every run, so the table below is the run of 9 December 2026. The rest of the change from the previously published numbers (Distance to Default 3.62, PD 1.5 bps) comes from the market, mainly a lower share price, not from the correction.
+
 ## Results
 
-_(live data — ticker **F** (Ford), chosen deliberately over a low-debt ticker like the AAPL used in Project 6, so leverage — and default risk — are actually meaningful)_
+_(live data on 9 December 2026 — ticker **F** (Ford), chosen deliberately over a low-debt ticker like the AAPL used in Project 6, so leverage — and default risk — are actually meaningful)_
 
 | | Value |
 |---|---|
 | Company | Ford Motor Co. (F) |
-| Market cap (E) | 54,330,990,963 |
+| Market cap (E) | 46,627,204,885 |
 | Default point (D) | 167,907,000,000 (current liabilities + 0.5 × long-term debt) |
-| Historical equity volatility (σ_E) | 35.1% |
-| Recovered asset value (V) | 214,849,246,742 (V/D = 1.28x) |
-| Recovered asset volatility (σ_V) | 7.9% |
-| Estimated asset drift (μ_V) | +4.35% |
-| Distance to Default | 3.62 |
-| Probability of default (real-world) | 1.5 bps (0.015%) |
-| Probability of default (risk-neutral) | 1.4 bps (0.014%) |
+| Historical equity volatility (σ_E) | 35.3% |
+| Recovered asset value (V) | 207,142,933,237 (V/D = 1.23x) |
+| Recovered asset volatility (σ_V) | 8.0% |
+| Estimated asset drift (μ_V) | +2.56% |
+| Distance to Default | 2.90 |
+| Probability of default (real-world) | 19 bps (0.19%) |
+| Probability of default (risk-neutral) | 9 bps (0.09%) |
 
 ## Key findings
 
-- **Ford's 35% equity volatility comes almost entirely from financial leverage, not business risk**: the recovered *asset* volatility is only 7.9% — a >4x gap. This is the textbook Modigliani-Miller leverage effect made concrete: with debt ~3x equity, a modest swing in the value of the underlying business gets amplified into a much larger swing in the residual equity value. It's a clean, numeric answer to "why is this stock so volatile relative to how stable the actual business is."
-- **A >4x leverage ratio still produces a very low 1-year default probability (~1.5 bps)** because what matters for Distance to Default isn't the leverage ratio alone, but leverage *relative to asset volatility*: `V` sits 28% above `D`, and with asset volatility as low as 7.9%, the assets would need an unusually large, fast move to cross the default point within a year. This is a useful corrective to a common intuition — "high leverage ⇒ high default risk" is incomplete without also asking how volatile the underlying business actually is.
+- **Ford's 35% equity volatility comes almost entirely from financial leverage, not business risk**: the recovered *asset* volatility is only 8.0% — a >4x gap. This is the textbook Modigliani-Miller leverage effect made concrete: with debt ~3x equity, a modest swing in the value of the underlying business gets amplified into a much larger swing in the residual equity value. It's a clean, numeric answer to "why is this stock so volatile relative to how stable the actual business is."
+- **A 3.6x debt-to-equity ratio still produces a low 1-year default probability (~19 bps)** because what matters for Distance to Default isn't the leverage ratio alone, but leverage *relative to asset volatility*: `V` sits 23% above `D`, and with asset volatility as low as 8.0%, the assets would need an unusually large, fast move to cross the default point within a year. This is a useful corrective to a common intuition — "high leverage ⇒ high default risk" is incomplete without also asking how volatile the underlying business actually is.
 - **This default point conflates two very different kinds of debt**: Ford's balance sheet includes Ford Credit, its captive auto-financing arm, whose debt (mostly securitized loans backed by matching receivables) behaves very differently from operating-company debt. Applying Merton to the whole consolidated balance sheet — as this project does, for simplicity — is a known real limitation of the structural approach for financial/captive-finance-heavy firms, and worth flagging explicitly rather than treating the PD as literally precise.
 
 ## Concepts to be able to explain in an interview

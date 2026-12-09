@@ -22,6 +22,7 @@ if not all(path.is_file() for path in SIBLINGS):
 
 from merton import (  # noqa: E402
     TRADING_DAYS_PER_YEAR,
+    asset_drift,
     bs_price,
     distance_to_default,
     estimate_assets,
@@ -163,22 +164,30 @@ def test_risk_neutral_pd_matches_a_simulation_of_assets_ending_below_the_debt():
     assert probability_of_default_risk_neutral(V, D, T, R, sigma) == pytest.approx((terminal < D).mean(), abs=0.003)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "main.py estima mu_V como la media anualizada de los retornos log de V_t, que ya "
-        "estima (mu - sigma^2/2), y distance_to_default le vuelve a restar sigma^2/2. La "
-        "distancia al impago sale sigma*sqrt(T)/2 más baja de lo debido. Mismo origen que "
-        "el hallazgo H2 del proyecto 3; ver Hallazgos (H4)."
-    ),
-)
-def test_the_drift_recipe_used_by_main_gives_an_unbiased_distance_to_default():
+def test_the_drift_used_by_main_gives_an_unbiased_distance_to_default():
+    """H4: asset_drift devuelve mu_V (no mu_V - sigma^2/2), así que distance_to_default solo
+    aplica la corrección de Itô una vez."""
     sigma, mu = 0.25, 0.06
     assets = _asset_path(sigma=sigma, mu=mu, n_days=200_000, seed=11)  # historia larga: poco ruido
-    mu_as_in_main = float(log_returns(assets).mean() * TRADING_DAYS_PER_YEAR)
 
-    estimated = distance_to_default(1000.0, D, T, mu_as_in_main, sigma)
+    estimated = distance_to_default(1000.0, D, T, asset_drift(assets), sigma)
     true_value = distance_to_default(1000.0, D, T, mu, sigma)
 
     # El ruido de estimar la deriva con 200.000 días desplaza DD ~0.04; el sesgo es 0.125.
     assert estimated == pytest.approx(true_value, abs=0.08)
+
+
+def test_asset_drift_is_the_mean_log_return_plus_half_the_variance():
+    assets = _asset_path(sigma=0.25, mu=0.06, n_days=2_000, seed=4)
+    returns = log_returns(assets)
+    mean_log = returns.mean() * TRADING_DAYS_PER_YEAR
+    variance = returns.var() * TRADING_DAYS_PER_YEAR
+
+    assert asset_drift(assets) == pytest.approx(mean_log + 0.5 * variance)
+
+
+def test_asset_drift_recovers_the_true_drift_of_a_long_history():
+    assets = _asset_path(sigma=0.25, mu=0.06, n_days=400_000, seed=12)
+
+    # Error típico de la media con 400.000 días: 0.25 / raíz(1587 años) = 0.006.
+    assert asset_drift(assets) == pytest.approx(0.06, abs=0.02)

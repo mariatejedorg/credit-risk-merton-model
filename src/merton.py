@@ -148,6 +148,21 @@ def distance_to_default(V: float, D: float, T: float, mu_V: float, sigma_V: floa
     return (np.log(V / D) + (mu_V - 0.5 * sigma_V**2) * T) / (sigma_V * np.sqrt(T))
 
 
+def asset_drift(V_series: pd.Series) -> float:
+    """Deriva real anual mu_V de los activos, la que espera ``distance_to_default``.
+
+    Si V sigue un GBM, sus retornos log diarios tienen media (mu_V - sigma_V^2/2) * dt: la
+    media de los retornos log no es mu_V, sino mu_V menos la corrección de Itô. Por eso se le
+    suma sigma_V^2/2. ``distance_to_default`` resta esa misma corrección en su numerador, así
+    que pasarle la media log sin corregir la aplicaría dos veces y la distancia al impago
+    saldría sigma_V * raíz(T) / 2 más baja de lo debido. Mismo error que el del proyecto 3.
+    """
+    returns = log_returns(V_series)
+    mean_log = float(returns.mean() * TRADING_DAYS_PER_YEAR)
+    sigma = float(returns.std() * np.sqrt(TRADING_DAYS_PER_YEAR))
+    return mean_log + 0.5 * sigma**2
+
+
 def probability_of_default(dd: float) -> float:
     """PD real-world = N(-DD): probabilidad de que el valor de los activos
     caiga por debajo del punto de impago en el horizonte T, bajo la medida

@@ -12,12 +12,11 @@ from config.credit import RISK_FREE_RATE, TICKER, TIME_HORIZON_YEARS
 from dashboard import build_dashboard
 from data import get_default_point, get_market_cap_series, save_snapshot
 from merton import (
+    asset_drift,
     distance_to_default,
     estimate_assets,
-    log_returns,
     probability_of_default,
     probability_of_default_risk_neutral,
-    TRADING_DAYS_PER_YEAR,
 )
 from visualize import plot_assets_vs_equity, plot_default_probability_gauge
 
@@ -34,7 +33,7 @@ def main() -> None:
     print(f"Ratio D/E actual: {D / E.iloc[-1]:.2f}x")
 
     V, sigma_V = estimate_assets(E, D, TIME_HORIZON_YEARS, RISK_FREE_RATE)
-    mu_V = float(log_returns(V).mean() * TRADING_DAYS_PER_YEAR)
+    mu_V = asset_drift(V)
 
     print("\n=== Activos recuperados (procedimiento iterativo KMV) ===")
     print(f"Valor de activos actual (V): {V.iloc[-1]:,.0f}")
