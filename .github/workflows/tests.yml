@@ -11,11 +11,28 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.11", "3.13"]
+    defaults:
+      run:
+        working-directory: proyecto-7-riesgo-credito-merton
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # The code reuses sibling projects by file path (../<project>/src), so CI rebuilds that
+      # layout: this repository and the projects it reuses side by side. Without them every
+      # test module skips and pytest exits with code 5 (no tests collected).
+      - uses: actions/checkout@v5
+        with:
+          path: proyecto-7-riesgo-credito-merton
+      - uses: actions/checkout@v5
+        with:
+          repository: mariatejedorg/monte-carlo-price-simulator
+          path: proyecto-3-monte-carlo
+      - uses: actions/checkout@v5
+        with:
+          repository: mariatejedorg/options-pricing-implied-volatility-surface
+          path: proyecto-6-opciones-volatilidad-implicita
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
           cache: pip
+          cache-dependency-path: proyecto-7-riesgo-credito-merton/requirements*.txt
       - run: python -m pip install -r requirements.txt -r requirements-dev.txt
       - run: python -m pytest
